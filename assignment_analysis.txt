@@ -1,0 +1,70 @@
+# Hiver AI Assignment: Analysis & Improvements (All Parts)
+
+This document explains how we can improve each system and how to debug them when they fail, written in plain English.
+
+---
+
+## Part A: Email Tagging (The Categorizer)
+
+### 5 Ways to Make It Better
+1.  **Use "N-grams" (Phrases):** Currently, the model looks at single words like "not" and "working" separately. It should look at phrases like "not working" together to understand the context better.
+2.  **Lemmatization (Root Words):** The model treats "billing" and "billed" as totally different words. We should convert all words to their root form (e.g., "bill") so the model learns faster.
+3.  **Add Metadata:** Emails aren't just text. Using the "Sender Domain" (e.g., @gmail vs @company.com) or "Time of Day" could help predict tags like "Urgent" or "Enterprise Support".
+4.  **Active Learning:** Instead of asking humans to label *random* emails, the model should say, "I'm confused about this one, please help." This makes the training data much better with less effort.
+5.  **Switch to BERT (Deep Learning):** Our current method (TF-IDF) counts words. A modern model like BERT reads the email like a human, understanding that "bank" means "money" in one context and "river" in another.
+
+### Failure Case & Debugging
+**The Failure:**
+An email says: *"I'm extremely unhappy with the delay."*
+The model predicts: **"Performance Issue"** (Wrong).
+Correct Tag: **"Customer Satisfaction (CSAT)"**.
+
+**Debugging Steps:**
+1.  **Check the "Coefficients":** I would ask the model, "Which words make you think 'Performance'?" If it says "delay", that explains it.
+2.  **Look for Missing Features:** I'd check if the word "unhappy" is even in the model's vocabulary. If it's too rare, the model ignores it.
+3.  **Fix:** I would manually increase the weight of emotional words like "unhappy" or "frustrated" for the CSAT tag.
+
+---
+
+## Part B: Sentiment Analysis (The Mood Detector)
+
+### 5 Ways to Make It Better
+1.  **Few-Shot Prompting:** Instead of just giving instructions, we should show the AI examples: *" 'I hate this' -> Negative. 'It's okay' -> Neutral."* This helps it calibrate its scale.
+2.  **Fine-Tuning:** If we have 500 labeled emails, we can "train" a smaller, faster version of Gemini specifically for our data. It would be cheaper and more accurate than the general model.
+3.  **Ensemble (Voting):** Ask the AI to analyze the email 3 times with slightly different "personalities" (e.g., a strict judge, an empathetic support agent). If they all agree, we trust it.
+4.  **Aspect-Based Sentiment:** Instead of one score for the whole email, give scores for specific parts: *"Product: Positive, Support: Negative."*
+5.  **Self-Correction:** Ask the AI to generate a sentiment, and then ask it, *"Are you sure? Review your reasoning."* This second pass often catches mistakes.
+
+### Failure Case & Debugging
+**The Failure:**
+Email: *"Great job breaking the build on Friday!"*
+Model predicts: **"Positive"** (Wrong).
+Actual Sentiment: **"Negative"** (Sarcasm).
+
+**Debugging Steps:**
+1.  **Read the "Reasoning":** I'd check the JSON output. If it says *"User used the word 'Great job'"*, I know it missed the sarcasm.
+2.  **Test Context:** I'd try adding a note to the prompt: *"Watch out for sarcasm in technical contexts."*
+3.  **Fix:** Update the prompt to explicitly say, *"If the user praises a failure (like 'breaking'), interpret it as negative."*
+
+---
+
+## Part C: RAG System (The Answer Bot)
+
+### 5 Ways to Make It Better
+1.  **Chunking (Smaller Pieces):** Don't read the whole document at once. Break it into paragraphs. If a user asks about "Refunds", finding the exact paragraph about refunds is better than finding a 10-page doc that *mentions* refunds once.
+2.  **Hybrid Search (Keywords + Meaning):** Combine "meaning" search (vectors) with "exact word" search (Ctrl+F). If a user searches for error code "ERR-505", vector search might miss it, but keyword search won't.
+3.  **Re-ranking:** Retrieve the top 50 results quickly, then use a super-smart AI to carefully read and rank them, keeping only the best 3 for the final answer.
+4.  **Metadata Filters:** Tag documents with "Billing", "Technical", etc. If the user asks a billing question, tell the system to *only* look in the "Billing" folder.
+5.  **Query Expansion:** If a user types *"user add?"*, use an AI to rewrite it to *"How do I add a new user to the system?"* before searching. This finds better matches.
+
+### Failure Case & Debugging
+**The Failure:**
+User asks: *"What do I do for Error 503?"*
+System retrieves: **"General Troubleshooting"** (Vague).
+Missed Document: **"Server Error Codes"**.
+
+**Debugging Steps:**
+1.  **Check Scores:** I'd look at the similarity score. If it's low (e.g., 0.3), the system knows it's guessing.
+2.  **Inspect Text:** I'd read the retrieved text. If it doesn't mention "503", the search failed.
+3.  **Test Keywords:** I'd search for "503" manually. If it's in the doc but not found, the "meaning" search failed.
+4.  **Fix:** I would enable **Hybrid Search** so the exact number "503" forces the correct document to the top.

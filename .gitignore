@@ -1,0 +1,90 @@
+# -----------------------------
+# PYTHON BASICS
+# -----------------------------
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+
+# Virtual environments
+venv/
+.env/
+.env.local
+*.env
+
+# Jupyter / execution artifacts
+.ipynb_checkpoints/
+*.ipynb-meta
+
+# Logs & cache
+*.log
+*.out
+*.err
+*.cache/
+cache/
+*.sqlite
+*.db
+
+# -----------------------------
+# ML MODELS / DATA
+# -----------------------------
+models/
+checkpoints/
+embeddings/
+*.npy
+*.npz
+*.pt
+*.pkl
+*.bin
+
+# Large datasets
+data/
+!data/*.csv          # Allow your CSV test/train sets ONLY if needed
+data/raw/
+data/processed/
+
+# -----------------------------
+# PROJECT OUTPUTS
+# -----------------------------
+results/
+outputs/
+sentiment_results_*.csv
+tagging_baseline/
+tagging_hybrid/
+*.json
+
+# -----------------------------
+# OS + EDITOR FILES
+# -----------------------------
+# Windows
+Thumbs.db
+Desktop.ini
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# VSCode
+.vscode/
+*.code-workspace
+
+# PyCharm
+.idea/
+
+# -----------------------------
+# Node (if frontend exists)
+# -----------------------------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# -----------------------------
+# Misc
+# -----------------------------
+*.zip
+*.tar
+*.gz
+*.tmp

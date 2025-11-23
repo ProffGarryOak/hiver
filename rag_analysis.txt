@@ -1,0 +1,40 @@
+# Part C: Mini-RAG Analysis & Improvements
+
+Here are the improvements and error analysis for the Retrieval-Augmented Generation (RAG) system, written in plain English.
+
+## 5 Ways to Improve Retrieval
+
+1. **Don't Embed Whole Documents (Chunking):**
+   Currently, we turn entire articles into a single vector. If an article covers 10 different topics, the "meaning" gets diluted.
+   *Improvement:* Break articles into smaller chunks (e.g., paragraphs or 300-word blocks) so the search can find the *exact* part of the text that answers the question.
+
+2. **Hybrid Search (Keywords + Meaning):**
+   Embeddings are great for meaning ("cost" matches "price"), but bad for exact matches (like error code "ERR-404").
+   *Improvement:* Combine our semantic search with a traditional keyword search (BM25). If a user searches for a specific ID or name, the keyword search will catch it even if the embedding misses it.
+
+3. **Re-ranking Step:**
+   Sometimes the top 10 results are "kinda" relevant but the best one is at position #5.
+   *Improvement:* Retrieve 50 documents first, then use a smarter, slower model (Cross-Encoder) to carefully read and re-rank them, sending only the absolute best 3 to the LLM.
+
+4. **Add Metadata Filters:**
+   If a user asks about "Billing", we shouldn't search through "Technical Support" articles.
+   *Improvement:* Tag articles with categories (e.g., "Billing", "Setup", "Mobile"). When searching, filter by these tags to narrow down the search space and reduce noise.
+
+5. **Query Expansion:**
+   Users ask short, vague questions like "user add?".
+   *Improvement:* Use an LLM to rewrite the user's query into a full, detailed question ("How do I add a new user to the system?") before searching. This helps match the professional tone of the documentation.
+
+---
+
+## Failure Case & Debugging
+
+**The Failure:**
+Imagine a user asks: *"What do I do for Error 503?"*
+The system retrieves an article about "General Troubleshooting" but misses the specific article titled "Server Error Codes" because the embedding model didn't think "Error 503" was semantically similar enough to the content of the error codes file, or the file was too large and the "503" part was insignificant in the vector.
+
+**Debugging Steps:**
+
+1.  **Check the Scores:** I would look at the similarity scores printed in the console. If the top score is low (e.g., below 0.4), I know the system failed to find a good match.
+2.  **Inspect the Retrieved Text:** I'd read the text of the top 3 retrieved articles. If they talk about "Login issues" instead of "Server Errors", I know the retrieval logic is the bottleneck, not the LLM generation.
+3.  **Test Keyword Search:** I would Ctrl+F the knowledge base for "503". If it exists but wasn't found, it confirms that *semantic* search failed.
+4.  **Solution:** I would implement "Hybrid Search" (Point #2 above) so that the exact number "503" triggers a strong match, overriding the vague semantic match.
